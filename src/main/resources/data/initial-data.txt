@@ -1,0 +1,8 @@
+
+
+TRAINER|1|John|Doe|Cardio
+TRAINER|2|Jane|Smith|Yoga
+TRAINEE|1|Alice|Johnson|1995-03-15|New York
+TRAINEE|2|Bob|Williams|2000-07-22|Los Angeles
+TRAINING|1|1|1|Morning Cardio|Cardio|2026-06-20|60
+TRAINING|2|2|2|Yoga Flow|Yoga|2026-06-21|45
