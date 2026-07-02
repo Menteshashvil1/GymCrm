@@ -4,6 +4,7 @@ import ge.epam.gymcrm.dao.TraineeDAO;
 import ge.epam.gymcrm.dao.TrainerDAO;
 import ge.epam.gymcrm.domain.Trainee;
 import ge.epam.gymcrm.domain.Trainer;
+import ge.epam.gymcrm.domain.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,11 +23,8 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class TraineeServiceTest {
 
-    @Mock
-    private TraineeDAO traineeDAO;
-
-    @Mock
-    private TrainerDAO trainerDAO;
+    @Mock private TraineeDAO traineeDAO;
+    @Mock private TrainerDAO trainerDAO;
 
     @InjectMocks
     private TraineeService service;
@@ -36,35 +34,42 @@ class TraineeServiceTest {
         when(trainerDAO.findAll()).thenReturn(Collections.emptyList());
     }
 
+    private Trainee traineeWithUsername(String username) {
+        User user = new User();
+        user.setUsername(username);
+        user.setPassword("pass123456");
+        Trainee t = new Trainee();
+        t.setUser(user);
+        return t;
+    }
+
     @Test
     void create_generatesCorrectUsername() {
         when(traineeDAO.findAll()).thenReturn(Collections.emptyList());
 
         Trainee result = service.create("John", "Smith", LocalDate.of(1995, 1, 1), "NYC");
 
-        assertEquals("John.Smith", result.getUsername());
+        assertEquals("John.Smith", result.getUser().getUsername());
     }
 
     @Test
     void create_appendsSuffixWhenUsernameExists() {
-        Trainee existing = new Trainee();
-        existing.setUsername("John.Smith");
-        when(traineeDAO.findAll()).thenReturn(List.of(existing));
+        when(traineeDAO.findAll()).thenReturn(List.of(traineeWithUsername("John.Smith")));
 
         Trainee result = service.create("John", "Smith", LocalDate.of(1995, 1, 1), "NYC");
 
-        assertEquals("John.Smith1", result.getUsername());
+        assertEquals("John.Smith1", result.getUser().getUsername());
     }
 
     @Test
     void create_appendsIncrementingSuffixForMultipleDuplicates() {
-        Trainee e1 = new Trainee(); e1.setUsername("John.Smith");
-        Trainee e2 = new Trainee(); e2.setUsername("John.Smith1");
-        when(traineeDAO.findAll()).thenReturn(List.of(e1, e2));
+        when(traineeDAO.findAll()).thenReturn(List.of(
+                traineeWithUsername("John.Smith"),
+                traineeWithUsername("John.Smith1")));
 
         Trainee result = service.create("John", "Smith", LocalDate.of(1995, 1, 1), "NYC");
 
-        assertEquals("John.Smith2", result.getUsername());
+        assertEquals("John.Smith2", result.getUser().getUsername());
     }
 
     @Test
@@ -73,7 +78,7 @@ class TraineeServiceTest {
 
         Trainee result = service.create("John", "Smith", LocalDate.of(1995, 1, 1), "NYC");
 
-        assertEquals(10, result.getPassword().length());
+        assertEquals(10, result.getUser().getPassword().length());
     }
 
     @Test
@@ -91,57 +96,64 @@ class TraineeServiceTest {
 
         Trainee result = service.create("John", "Smith", LocalDate.of(1995, 1, 1), "NYC");
 
-        assertTrue(result.isActive());
+        assertTrue(result.getUser().isActive());
     }
 
     @Test
-    void select_delegatesToDAO() {
-        Trainee trainee = new Trainee();
-        trainee.setUserId(1L);
-        when(traineeDAO.findById(1L)).thenReturn(Optional.of(trainee));
+    void findByUsername_returnsTraineeOnCorrectCredentials() {
+        Trainee trainee = traineeWithUsername("John.Smith");
+        when(traineeDAO.findByUsername("John.Smith")).thenReturn(Optional.of(trainee));
 
-        Optional<Trainee> result = service.select(1L);
+        Optional<Trainee> result = service.findByUsername("John.Smith", "pass123456");
 
         assertTrue(result.isPresent());
-        verify(traineeDAO).findById(1L);
+        verify(traineeDAO, times(2)).findByUsername("John.Smith");
     }
 
     @Test
-    void select_returnsEmptyWhenNotFound() {
-        when(traineeDAO.findById(99L)).thenReturn(Optional.empty());
+    void findByUsername_returnsEmptyOnWrongPassword() {
+        Trainee trainee = traineeWithUsername("John.Smith");
+        when(traineeDAO.findByUsername("John.Smith")).thenReturn(Optional.of(trainee));
 
-        Optional<Trainee> result = service.select(99L);
+        Optional<Trainee> result = service.findByUsername("John.Smith", "wrongpass");
 
         assertTrue(result.isEmpty());
     }
 
     @Test
-    void delete_delegatesToDAO() {
-        service.delete(1L);
+    void deleteByUsername_delegatesToDAO() {
+        Trainee trainee = traineeWithUsername("John.Smith");
+        when(traineeDAO.findByUsername("John.Smith")).thenReturn(Optional.of(trainee));
 
-        verify(traineeDAO).delete(1L);
+        boolean result = service.deleteByUsername("John.Smith", "pass123456");
+
+        assertTrue(result);
+        verify(traineeDAO).delete(trainee);
     }
 
     @Test
-    void update_delegatesToDAO() {
-        Trainee trainee = new Trainee();
-        trainee.setUserId(1L);
-        trainee.setUsername("John.Smith");
+    void update_changesFieldsAndCallsDAO() {
+        Trainee trainee = traineeWithUsername("John.Smith");
+        when(traineeDAO.findByUsername("John.Smith")).thenReturn(Optional.of(trainee));
 
-        service.update(trainee);
+        Optional<Trainee> result = service.update("John.Smith", "pass123456",
+                "John", "Smith", LocalDate.of(1995, 1, 1), "Berlin", true);
 
+        assertTrue(result.isPresent());
         verify(traineeDAO).update(trainee);
     }
 
     @Test
     void create_usernameUniqueAcrossTrainers() {
-        Trainer existingTrainer = new Trainer();
-        existingTrainer.setUsername("John.Smith");
         when(traineeDAO.findAll()).thenReturn(Collections.emptyList());
+        Trainer existingTrainer = new Trainer();
+        User u = new User();
+        u.setUsername("John.Smith");
+        existingTrainer.setUser(u);
         when(trainerDAO.findAll()).thenReturn(List.of(existingTrainer));
 
         Trainee result = service.create("John", "Smith", LocalDate.of(1995, 1, 1), "NYC");
 
-        assertEquals("John.Smith1", result.getUsername());
+        assertEquals("John.Smith1", result.getUser().getUsername());
     }
 }

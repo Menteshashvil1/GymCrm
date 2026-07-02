@@ -1,69 +1,56 @@
 package ge.epam.gymcrm.domain;
 
+import jakarta.persistence.*;
+
 import java.time.LocalDate;
 
+@Entity
+@Table(name = "trainings")
 public class Training {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private Long traineeId;
-    private Long trainerId;
+
+    @ManyToOne
+    @JoinColumn(name = "trainee_id", nullable = false)
+    private Trainee trainee;
+
+    @ManyToOne
+    @JoinColumn(name = "trainer_id", nullable = false)
+    private Trainer trainer;
+
+    @Column(name = "training_name", nullable = false)
     private String trainingName;
+
+    @ManyToOne
+    @JoinColumn(name = "training_type_id", nullable = false)
     private TrainingType trainingType;
+
+    @Column(name = "training_date", nullable = false)
     private LocalDate trainingDate;
-    private int trainingDuration; // in minutes
 
-    public Long getId() {
-        return id;
-    }
+    @Column(name = "training_duration", nullable = false)
+    private int trainingDuration;
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
-    public Long getTraineeId() {
-        return traineeId;
-    }
+    public Trainee getTrainee() { return trainee; }
+    public void setTrainee(Trainee trainee) { this.trainee = trainee; }
 
-    public void setTraineeId(Long traineeId) {
-        this.traineeId = traineeId;
-    }
+    public Trainer getTrainer() { return trainer; }
+    public void setTrainer(Trainer trainer) { this.trainer = trainer; }
 
-    public Long getTrainerId() {
-        return trainerId;
-    }
+    public String getTrainingName() { return trainingName; }
+    public void setTrainingName(String trainingName) { this.trainingName = trainingName; }
 
-    public void setTrainerId(Long trainerId) {
-        this.trainerId = trainerId;
-    }
+    public TrainingType getTrainingType() { return trainingType; }
+    public void setTrainingType(TrainingType trainingType) { this.trainingType = trainingType; }
 
-    public String getTrainingName() {
-        return trainingName;
-    }
+    public LocalDate getTrainingDate() { return trainingDate; }
+    public void setTrainingDate(LocalDate trainingDate) { this.trainingDate = trainingDate; }
 
-    public void setTrainingName(String trainingName) {
-        this.trainingName = trainingName;
-    }
-
-    public TrainingType getTrainingType() {
-        return trainingType;
-    }
-
-    public void setTrainingType(TrainingType trainingType) {
-        this.trainingType = trainingType;
-    }
-
-    public LocalDate getTrainingDate() {
-        return trainingDate;
-    }
-
-    public void setTrainingDate(LocalDate trainingDate) {
-        this.trainingDate = trainingDate;
-    }
-
-    public int getTrainingDuration() {
-        return trainingDuration;
-    }
-
-    public void setTrainingDuration(int trainingDuration) {
-        this.trainingDuration = trainingDuration;
-    }
+    public int getTrainingDuration() { return trainingDuration; }
+    public void setTrainingDuration(int trainingDuration) { this.trainingDuration = trainingDuration; }
 }
